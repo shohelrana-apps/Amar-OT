@@ -287,15 +287,17 @@ function adopt(r){try{var c=JSON.parse(r.json),keep={lang:D.set.lang,dark:D.set.
 var AU=null,UN=null;
 function login(){if(!AU){toast('Firebase config বসানো হয়নি');return}AU.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){toast('লগইন হয়নি: '+e.code)})}
 function wipe(){localStorage.removeItem('amarot');localStorage.removeItem('amarot_mirror');localStorage.removeItem('amarot_nl');localStorage.removeItem('amarot_nd')}
-function syi(){var u=AU&&AU.currentUser;if(!u){login();return}
+function syi(){var o=document.getElementById('ap');if(o){o.remove();return}if(!(AU&&AU.currentUser)){login();return}
+o=document.createElement('div');o.id='ap';o.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);overflow:auto;padding:70px 12px';o.onclick=function(e){if(e.target===o)o.remove()};o.innerHTML=acct();document.body.appendChild(o)}
+function lout(){var u=AU&&AU.currentUser;if(!u)return;
 if(!confirm(u.email+(SY.st==='ok'?'\n\nলগআউট করবেন?':'\n\n⚠️ সব তথ্য এখনো ব্যাকআপ হয়নি। তবুও লগআউট করবেন?')))return;
 clearTimeout(_pt);SY.ok=0;if(UN)UN();AU.signOut().then(function(){wipe();location.reload()})}
 function acct(){var u=AU&&AU.currentUser,bn=D.set.lang==='bn';
 if(!u)return '<div class="card"><b>👤 '+(bn?'Gmail অ্যাকাউন্ট':'Gmail account')+'</b><button class="btn" style="margin:10px 0 0" onclick="login()">🔐 '+(bn?'লগইন করুন':'Sign in')+'</button></div>';
 function dt(x){return x?dmyt(Date.parse(x)):'—'}
 var m=u.metadata||{},p=u.photoURL&&u.photoURL.indexOf('https://')===0?'<img src="'+esc(u.photoURL)+'" referrerpolicy="no-referrer" alt="" style="width:56px;height:56px;border-radius:50%">':'<span style="font-size:42px">👤</span>';
-var R=[[bn?'নাম':'Name',u.displayName||'—'],[bn?'ইমেইল':'Email',u.email||'—'],[bn?'ইমেইল যাচাই':'Email verified',u.emailVerified?'✅':'❌'],[bn?'অ্যাকাউন্ট তৈরি (এই অ্যাপে)':'Joined this app',dt(m.creationTime)],[bn?'শেষ লগইন':'Last sign-in',dt(m.lastSignInTime)],[bn?'মোট এন্ট্রি':'Total entries',Object.keys(D.ent).length],[bn?'ব্যাকআপ':'Backup',SY.st==='ok'?'✅':SY.st==='sync'?'⟳':'⚠️']];
-return '<details class="card"><summary style="display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none">'+p+'<div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>'+esc(u.displayName||'—')+'</b><div class="mu">'+esc(u.email||'')+'</div></div><span class="mu">▾</span></summary>'+R.slice(2).map(function(a){return '<div class="row"><span class="mu">'+a[0]+'</span><b style="text-align:right;overflow-wrap:anywhere;min-width:0">'+esc(a[1])+'</b></div>'}).join('')+'<button class="btn" style="margin:10px 0 0;background:#d93025" onclick="syi()">'+(bn?'লগআউট':'Sign out')+'</button></details>'}
+var R=[[bn?'নাম':'Name',u.displayName||'—'],[bn?'ইমেইল':'Email',u.email||'—'],[bn?'ইমেইল যাচাই':'Email verified',u.emailVerified?'✅':'❌'],[bn?'অ্যাকাউন্ট তৈরি (এই অ্যাপে)':'Joined this app',dt(m.creationTime)],[bn?'শেষ লগইন':'Last sign-in',dt(m.lastSignInTime)],[bn?'শেষবার অ্যাপ খোলা':'Last opened',dmyt(OPENED)],[bn?'মোট এন্ট্রি':'Total entries',Object.keys(D.ent).length],[bn?'ব্যাকআপ':'Backup',SY.st==='ok'?'✅':SY.st==='sync'?'⟳':'⚠️']];
+return '<details class="card"><summary style="display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none">'+p+'<div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>'+esc(u.displayName||'—')+'</b><div class="mu">'+esc(u.email||'')+'</div></div><span class="mu">▾</span></summary>'+R.slice(2).map(function(a){return '<div class="row"><span class="mu">'+a[0]+'</span><b style="text-align:right;overflow-wrap:anywhere;min-width:0">'+esc(a[1])+'</b></div>'}).join('')+'<button class="btn" style="margin:10px 0 0;background:#d93025" onclick="lout()">'+(bn?'লগআউট':'Sign out')+'</button></details>'}
 function nl(){try{return JSON.parse(localStorage.getItem('amarot_nl'))||[]}catch(e){return []}}
 function badge(){var b=document.getElementById('bell'),n=nl().filter(function(x){return !x.r}).length;if(b)b.textContent=n?'🔔'+n:'🔔'}
 function note(a,b){var L=nl();L.unshift({a:a,b:b,t:Date.now()});localStorage.setItem('amarot_nl',JSON.stringify(L.slice(0,30)));badge();
@@ -312,6 +314,8 @@ note('⏱️ Amar OT',(D.ent[k]?'':'আজকের এন্ট্রি দে
 function ncard(){if(!('Notification' in window))return '';return '<div class="card"><button class="btn" style="margin:0" onclick="askN()">'+(Notification.permission==='granted'?'🔔 নোটিফিকেশন চালু আছে':'🔔 নোটিফিকেশন চালু করুন')+'</button></div>'}
 function askN(){Notification.requestPermission().then(function(p){if(p==='granted'){localStorage.removeItem('amarot_nd');daily();var o=document.getElementById('np');if(o)o.remove();render()}else toast('ফোনের সেটিংস থেকে নোটিফিকেশন অনুমতি দিন')})}
 setTimeout(daily,4000);
+var OPENED=Date.now();
+document.addEventListener('visibilitychange',function(){if(!document.hidden){OPENED=Date.now();if(document.querySelector('details.card'))render()}});
 function syncInit(){sy('off');var gl=document.getElementById('gl');
 if(FB.apiKey.indexOf('PASTE')===0)return;
 firebase.initializeApp(FB);AU=firebase.auth();
